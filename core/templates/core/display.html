@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Display · BroadcastChannel Demo</title>
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: grid; place-items: center;
+      background: #000; color: #fff;
+      font-family: system-ui, Arial, sans-serif;
+    }
+    .screen {
+      width: 90vw; height: 90vh;
+      display: grid; place-items: center;
+      text-align: center; padding: 2rem;
+      border: 2px solid #333; border-radius: 1rem;
+    }
+    .text { font-size: clamp(2rem, 6vw, 6rem); line-height: 1.2; white-space: pre-wrap; }
+    .small { position: fixed; top: 1rem; left: 1rem; color: #aaa; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <div class="small">Listening for updates… (same origin only)</div>
+  <div class="screen">
+    <div id="text" class="text">Waiting for content…</div>
+  </div>
+
+  <script>
+    const CHANNEL_NAME = "worship_display_channel";
+    const KEY = "display_text";
+    const textEl = document.getElementById("text");
+
+    // Bootstrap from last value
+    const last = localStorage.getItem(KEY);
+    if (last) textEl.textContent = last;
+
+    function setText(value) {
+      textEl.textContent = value || "Waiting for content…";
+    }
+
+    if ("BroadcastChannel" in window) {
+      const channel = new BroadcastChannel(CHANNEL_NAME);
+      channel.onmessage = (evt) => {
+        if (evt.data && evt.data.type === "text") {
+          setText(evt.data.value);
+        }
+      };
+    } else {
+      // Fallback: listen to storage updates
+      window.addEventListener("storage", (e) => {
+        if (e.key === KEY || e.key === KEY + "_ping") {
+          setText(localStorage.getItem(KEY));
+        }
+      });
+    }
+  </script>
+</body>
+</html>

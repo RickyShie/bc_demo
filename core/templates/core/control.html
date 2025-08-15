@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Control · BroadcastChannel Demo</title>
+  <style>
+    body { font-family: system-ui, Arial, sans-serif; margin: 2rem; }
+    textarea { width: 100%; height: 30vh; font-size: 1.1rem; }
+    .row { display: flex; gap: 1rem; align-items: center; margin-top: 1rem; }
+    .btn { padding: .6rem 1rem; border: 0; background: #2563eb; color: white; border-radius: .5rem; cursor: pointer; }
+    .preview { margin-top: 1rem; padding: 1rem; border: 1px solid #ddd; border-radius: .5rem; }
+    .hint { color: #555; margin-top: .5rem; }
+  </style>
+</head>
+<body>
+  <h1>Control</h1>
+  <p>Type text below and click <em>Send to Display</em>. Open the display at <a href="/display/" target="_blank">/display/</a>.</p>
+
+  <textarea id="text"></textarea>
+  <div class="row">
+    <button id="send" class="btn">Send to Display</button>
+    <label><input type="checkbox" id="live"> Live as you type</label>
+    <a class="btn" href="/display/" target="_blank" rel="noopener">Open Display</a>
+  </div>
+
+  <div class="preview">
+    <strong>Preview (this tab only):</strong>
+    <div id="preview"></div>
+    <div class="hint">This does not affect the display; it just mirrors your input here.</div>
+  </div>
+
+  <script>
+    const CHANNEL_NAME = "worship_display_channel";
+    const KEY = "display_text"; // persistence + fallback
+    const textEl = document.getElementById("text");
+    const previewEl = document.getElementById("preview");
+    const liveEl = document.getElementById("live");
+    const sendBtn = document.getElementById("send");
+
+    // Restore last text
+    const last = localStorage.getItem(KEY) || "";
+    textEl.value = last;
+    previewEl.textContent = last;
+
+    // Create BroadcastChannel if available
+    let channel = null;
+    if ("BroadcastChannel" in window) {
+      channel = new BroadcastChannel(CHANNEL_NAME);
+    }
+
+    function broadcast(value) {
+      // Always persist (so display can bootstrap on reload)
+      localStorage.setItem(KEY, value);
+
+      if (channel) {
+        channel.postMessage({ type: "text", value });
+      } else {
+        // Fallback: write to a "ping" key to trigger storage event
+        localStorage.setItem(KEY + "_ping", String(Date.now()));
+      }
+    }
+
+    sendBtn.addEventListener("click", () => {
+      const val = textEl.value;
+      previewEl.textContent = val;
+      broadcast(val);
+    });
+
+    textEl.addEventListener("input", () => {
+      previewEl.textContent = textEl.value;
+      if (liveEl.checked) broadcast(textEl.value);
+    });
+  </script>
+</body>
+</html>
